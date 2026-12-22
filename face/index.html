@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#1b3ac2">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<title>נעילת פנים</title>
+<style>
+:root{--bg:#1b3ac2;--deep:#122a94;--ink:#fbf7ea;--soft:#c9d3ff;--ok:#ffe14a;--bad:#ffb3a1}
+*{box-sizing:border-box;margin:0}
+[hidden]{display:none!important}
+html{background:var(--bg)}
+body{min-height:100dvh;color:var(--ink);font:18px/1.55 -apple-system,"SF Hebrew","Arial Hebrew",Arial,sans-serif;
+ background:repeating-linear-gradient(0deg,#ffffff0b 0 1px,transparent 1px 32px),repeating-linear-gradient(90deg,#ffffff0b 0 1px,transparent 1px 32px),var(--bg);
+ padding:max(24px,env(safe-area-inset-top)) 20px max(24px,env(safe-area-inset-bottom))}
+main{max-width:660px;margin:auto}
+h1{font-size:clamp(30px,6vw,44px);line-height:1.15;font-weight:800}
+h2{font-size:23px;margin:34px 0 8px}
+p{margin:8px 0;color:var(--soft)}
+#lock,#scan{text-align:center}
+.dial{position:relative;width:min(74vw,46dvh,400px);aspect-ratio:1;margin:22px auto}
+.dial video{position:absolute;inset:11%;width:78%;height:78%;object-fit:cover;border-radius:50%;transform:scaleX(-1);background:var(--deep)}
+.dial svg{position:absolute;inset:0;width:100%;height:100%}
+.dial line{stroke:#ffffff55;stroke-width:3;stroke-linecap:round;transition:stroke .2s}
+.dial line.on{stroke:var(--ok);stroke-width:4.5}
+.msg{font-size:23px;font-weight:700;min-height:2.9em;color:var(--ink)}
+.msg.bad{color:var(--bad)}
+button,.btn{font:inherit;font-weight:700;border:0;border-radius:12px;padding:13px 22px;min-height:50px;background:var(--ok);color:#14205c;cursor:pointer;display:inline-block;text-decoration:none}
+.ghost{background:transparent;color:var(--ink);border:1.5px solid #ffffff88}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0}
+.center{justify-content:center}
+input[type=password],input[type=text]{font:inherit;padding:12px 14px;border-radius:12px;border:1.5px solid #ffffff88;background:var(--deep);color:var(--ink);width:100%;max-width:290px;min-height:50px}
+input::placeholder{color:#aebcff}
+label{display:block;font-weight:700;margin-top:14px}
+.app{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 0;border-bottom:1px solid #ffffff33}
+.app button{padding:7px 15px;min-height:44px;font-size:16px}
+.err{color:var(--bad);font-weight:700;min-height:1.6em}
+ol{padding-inline-start:26px}li{margin:9px 0}
+code{direction:ltr;unicode-bidi:isolate;background:var(--deep);padding:2px 8px;border-radius:6px;font-size:.92em;overflow-wrap:anywhere}
+.check{display:flex;gap:12px;align-items:center;font-weight:400}.check input{width:24px;height:24px;accent-color:var(--ok);flex:none}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+
+<section id="setup" hidden>
+ <h1>נעילת פנים</h1>
+ <p>קודם בוחרים קוד גיבוי, למקרה שהמצלמה לא מזהה אותך. אחר כך סורקים את הפנים.</p>
+ <form id="pinForm">
+  <label for="p1">קוד גיבוי, 4 עד 8 ספרות</label>
+  <input id="p1" type="password" inputmode="numeric" autocomplete="off" maxlength="8">
+  <label for="p2">שוב, לאימות</label>
+  <input id="p2" type="password" inputmode="numeric" autocomplete="off" maxlength="8">
+  <p class="err" id="pinErr" role="alert"></p>
+  <button>המשך לסריקה</button>
+ </form>
+ <p>אל תבחר את הקוד של האייפד עצמו. הפנים והקוד נשמרים רק בדפדפן הזה ולא נשלחים לשום מקום.</p>
+</section>
+
+<section id="scan" hidden>
+ <h1 id="title"></h1>
+ <div class="dial"><video id="v" playsinline muted autoplay></video><svg id="ticks" viewBox="0 0 200 200" aria-hidden="true"></svg></div>
+ <p class="msg" id="msg" role="status"></p>
+ <div class="row center">
+  <a class="btn" id="go" hidden>פתח</a>
+  <button id="retry" hidden>נסה שוב</button>
+  <button class="ghost" id="usePin" hidden>כניסה עם קוד</button>
+ </div>
+ <form id="codeForm" hidden>
+  <div class="row center"><input id="code" type="password" inputmode="numeric" autocomplete="off" maxlength="8" aria-label="קוד גיבוי" placeholder="קוד גיבוי"><button>אישור</button></div>
+  <p class="err" id="codeErr" role="alert"></p>
+ </form>
+</section>
+
+<section id="home" hidden>
+ <h1>הפנים שלך שמורות</h1>
+ <h2>האפליקציות שלך</h2>
+ <p>הכפתור מעתיק את המילה שמדביקים באוטומציה של אותה אפליקציה.</p>
+ <div id="apps"></div>
+ <form id="addForm">
+  <label for="an">הוספת אפליקציה אחרת</label>
+  <div class="row"><input id="an" type="text" placeholder="שם באנגלית, למשל waze" dir="ltr" autocapitalize="off"><input id="as" type="text" placeholder="waze://" dir="ltr" autocapitalize="off" aria-label="כתובת האפליקציה"><button>הוסף</button></div>
+  <p class="err" id="addErr" role="alert"></p>
+ </form>
+
+ <h2>חיבור ל"קיצורים", פעם אחת</h2>
+ <p><b>קיצור ראשון: <code>FaceOK</code></b></p>
+ <ol>
+  <li>צור קיצור חדש וקרא לו בדיוק <code>FaceOK</code></li>
+  <li>הוסף פעולת <b>טקסט</b> וכתוב בה <code>ok</code></li>
+  <li>הוסף <b>שמור קובץ</b> (Save File). כבה את "שאל היכן לשמור", בנתיב כתוב <code>faceok.txt</code> והדלק "החלף אם קיים"</li>
+  <li>הרץ אותו פעם אחת ואשר</li>
+ </ol>
+ <p><b>קיצור שני: <code>FaceLock</code></b></p>
+ <ol>
+  <li><b>קבל קובץ מתיקייה</b> (Get File from Folder), נתיב <code>faceok.txt</code></li>
+  <li><b>קבל פרטי קבצים</b> (Get Details of Files): תאריך שינוי אחרון</li>
+  <li><b>קבל זמן בין תאריכים</b> (Get Time Between Dates): מהתאריך הזה ועד התאריך הנוכחי, בדקות</li>
+  <li><b>אם</b> (If) התוצאה <b>קטנה מ-2</b>: להשאיר ריק</li>
+  <li>תחת <b>אחרת</b> (Otherwise): <b>פתח כתובות URL</b>. הדבק את הכתובת, ומיד אחריה הוסף את המשתנה <b>קלט הקיצור</b> (Shortcut Input)</li>
+ </ol>
+ <div class="row"><button id="copyUrl">העתק את הכתובת</button></div>
+
+ <h2>לכל אפליקציה שנועלים</h2>
+ <ol>
+  <li>קיצורים, אוטומציה, חדש, <b>אפליקציה</b></li>
+  <li>בחר את האפליקציה, סמן <b>נפתחת</b> ו<b>הפעל מיד</b></li>
+  <li>הוסף <b>הפעל קיצור</b> (Run Shortcut) ובחר <code>FaceLock</code></li>
+  <li>בקלט (Input) הדבק את המילה מהרשימה למעלה, למשל <code>whatsapp</code></li>
+ </ol>
+
+ <h2>הגדרות</h2>
+ <label class="check"><input type="checkbox" id="live"> לבקש סיבוב ראש קטן, כדי להקשות על פתיחה עם תמונה</label>
+ <div class="row"><button class="ghost" id="rescan">סרוק פנים מחדש</button><button class="ghost" id="wipe">מחק הכול</button></div>
+</section>
+</main>
+
+<script src="face-api.js"></script>
+<script>
+const $=id=>document.getElementById(id), KEY='facelock.v1';
+const MATCH=0.48, LOOSE=0.6, NEED=8;
+const BASE={whatsapp:['WhatsApp','whatsapp://'],instagram:['Instagram','instagram://'],tiktok:['TikTok','snssdk1233://'],youtube:['YouTube','youtube://'],photos:['תמונות','photos-redirect://'],telegram:['Telegram','tg://'],facebook:['Facebook','fb://']};
+let db; try{db=JSON.parse(localStorage.getItem(KEY))}catch{}
+const ready=()=>db&&db.pin&&Array.isArray(db.faces)&&db.faces.length>=NEED;
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(db));return true}catch{return false}};
+const apps=()=>({...BASE,...(db&&db.apps||{})});
+const want=(new URLSearchParams(location.search).get('app')||'').trim().toLowerCase();
+const target=()=>Object.hasOwn(apps(),want)?apps()[want]:null;
+
+const show=id=>['setup','scan','home'].forEach(s=>$(s).hidden=s!==id);
+for(let i=0;i<60;i++){const a=(i/60)*2*Math.PI-Math.PI/2,l=document.createElementNS('http://www.w3.org/2000/svg','line');
+ [['x1',90],['x2',97]].forEach(([k,r])=>l.setAttribute(k,100+r*Math.cos(a)));[['y1',90],['y2',97]].forEach(([k,r])=>l.setAttribute(k,100+r*Math.sin(a)));$('ticks').append(l)}
+const dial=f=>[...$('ticks').children].forEach((l,i)=>l.classList.toggle('on',i<Math.round(f*60)));
+const say=(t,bad)=>{if($('msg').textContent!==t)$('msg').textContent=t;$('msg').classList.toggle('bad',!!bad)};
+
+async function hash(pin,salt){const e=new TextEncoder(),k=await crypto.subtle.importKey('raw',e.encode(pin),'PBKDF2',false,['deriveBits']);
+ const b=await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:e.encode(salt),iterations:200000},k,256);
+ return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+
+let modelsP;
+const models=()=>modelsP??=(async()=>{
+ try{await faceapi.tf.setBackend('webgl')}catch{await faceapi.tf.setBackend('cpu')}
+ await faceapi.tf.ready();
+ await Promise.all([faceapi.nets.tinyFaceDetector.load('model'),faceapi.nets.faceLandmark68Net.load('model'),faceapi.nets.faceRecognitionNet.load('model')]);
+})().catch(e=>{modelsP=null;throw e});
+let stream,run=0;
+function stop(){run++;stream?.getTracks().forEach(t=>t.stop());stream=null;$('v').srcObject=null}
+async function camera(id){
+ if(!navigator.mediaDevices?.getUserMedia)throw{name:'NoCam'};
+ const s=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:640},height:{ideal:480}},audio:false});
+ if(id!==run){s.getTracks().forEach(t=>t.stop());return false}
+ stream=s;$('v').srcObject=s;await $('v').play().catch(()=>{});return true}
+const camError=e=>e?.name==='NotAllowedError'?'אין גישה למצלמה. לחץ על סמל הדף בשורת הכתובת ואשר מצלמה לאתר.':e?.name==='NoCam'||e?.name==='NotFoundError'?'לא נמצאה מצלמה בדפדפן הזה.':'משהו נכשל בטעינה. בדוק חיבור לרשת ונסה שוב.';
+const look=()=>faceapi.detectAllFaces($('v'),new faceapi.TinyFaceDetectorOptions({inputSize:320,scoreThreshold:.5})).withFaceLandmarks().withFaceDescriptors();
+// position of the nose tip between the two jaw edges: about 0.5 when facing the camera
+const yaw=f=>{const p=f.landmarks.positions;return (p[30].x-p[0].x)/(p[16].x-p[0].x)};
+const dist=(d,faces)=>Math.min(...faces.map(f=>faceapi.euclideanDistance(d,f)));
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+
+async function begin(title){
+ stop();const id=run;show('scan');$('title').textContent=title;dial(0);
+ ['go','retry','usePin','codeForm'].forEach(x=>$(x).hidden=true);say('טוען, כמה שניות');
+ try{const [c]=await Promise.all([camera(id),models()]);return c&&id===run?id:null}
+ catch(e){if(id!==run)return null;stop();say(camError(e),true);$('retry').hidden=false;$('usePin').hidden=!ready();return null}
+}
+async function enroll(){
+ $('retry').onclick=enroll;const id=await begin('סריקת פנים');if(id===null)return;
+ const got=[];
+ while(id===run&&got.length<NEED){
+  let fs;try{fs=await look()}catch(e){stop();say(camError(e),true);$('retry').hidden=false;return}
+  if(id!==run)return;
+  if(fs.length!==1){say(fs.length?'צריך להיות רק אתה בתמונה':'הבא את הפנים למרכז העיגול');await wait(150);continue}
+  const d=[...fs[0].descriptor];
+  if(fs[0].detection.box.width<$('v').videoWidth*.2){say('התקרב קצת');await wait(150);continue}
+  if(got.length&&dist(d,got)>LOOSE){say('הישאר מול המצלמה');await wait(150);continue}
+  got.push(d);dial(got.length/NEED);say(got.length<NEED/2?'מצוין, הסתכל ישר':'עכשיו הזז מעט את הראש לצדדים');await wait(450)}
+ if(id!==run)return;
+ stop();db.faces=got.map(d=>d.map(x=>+x.toFixed(5)));
+ if(!save()){db.faces=null;say('הדפדפן לא מאפשר שמירה. צא מגלישה פרטית ונסה שוב.',true);$('retry').hidden=false;return}
+ home()}
+async function lock(){
+ $('retry').onclick=lock;const t=target();
+ const id=await begin(t?t[0]+' נעול':'נעול');if(id===null)return;
+ let hits=0,front=null,since=Date.now();$('usePin').hidden=false;say('הסתכל למצלמה');
+ while(id===run){
+  let fs;try{fs=await look()}catch(e){stop();say(camError(e),true);$('retry').hidden=false;return}
+  if(id!==run)return;
+  if(Date.now()-since>25000){stop();dial(0);say('לא זיהיתי אותך',true);$('retry').hidden=false;return}
+  if(fs.length!==1){hits=0;front=null;dial(0);say(fs.length?'יש יותר מפנים אחד בתמונה':'הסתכל למצלמה');await wait(80);continue}
+  const d=dist(fs[0].descriptor,db.faces),y=yaw(fs[0]);
+  if(front===null){
+   if(d<=MATCH){hits++;dial(hits/3*(db.live?.6:1));if(hits>=3){if(!db.live)return opened();front=y}}
+   else{hits=0;dial(0);say('הפנים לא מוכרות',true)}
+  }else{
+   if(d>LOOSE){front=null;hits=0;dial(0);continue}
+   say('זה אתה. עכשיו סובב מעט את הראש');
+   const turn=Math.abs(y-front);dial(.6+Math.min(turn/.12,1)*.4);
+   if(turn>=.12)return opened()}
+  await wait(60)}
+}
+function opened(){
+ stop();dial(1);$('usePin').hidden=$('codeForm').hidden=$('retry').hidden=true;
+ const t=target();
+ if(!t){home();return}
+ say('פתוח');
+ const url='shortcuts://x-callback-url/run-shortcut?name=FaceOK&x-success='+encodeURIComponent(t[1]);
+ $('go').href=url;$('go').textContent='פתח את '+t[0];$('go').hidden=false;$('go').focus();
+ location.href=url}
+function home(){
+ stop();show('home');$('live').checked=!!db.live;$('apps').replaceChildren();
+ for(const [k,[n]] of Object.entries(apps())){
+  const r=document.createElement('div');r.className='app';const s=document.createElement('span');s.textContent=n;
+  const b=document.createElement('button');b.className='ghost';b.textContent='העתק '+k;b.onclick=()=>copy(b,k);r.append(s,b);$('apps').append(r)}
+ scrollTo(0,0)}
+async function copy(b,t){const o=b.textContent;try{await navigator.clipboard.writeText(t);b.textContent='הועתק'}catch{prompt('העתק מכאן:',t)}setTimeout(()=>b.textContent=o,1400)}
+
+$('pinForm').onsubmit=async e=>{e.preventDefault();const a=$('p1').value;
+ if(!/^\d{4,8}$/.test(a))return $('pinErr').textContent='צריך 4 עד 8 ספרות';
+ if(a!==$('p2').value)return $('pinErr').textContent='הקודים לא זהים';
+ const salt=crypto.randomUUID();db={live:true,apps:{},salt,pin:await hash(a,salt),faces:null};$('p1').value=$('p2').value='';enroll()};
+$('usePin').onclick=()=>{$('codeForm').hidden=false;$('usePin').hidden=true;$('code').focus()};
+$('codeForm').onsubmit=async e=>{e.preventDefault();const left=(db.until||0)-Date.now();
+ if(left>0)return $('codeErr').textContent='נסה שוב בעוד '+Math.ceil(left/1000)+' שניות';
+ const v=$('code').value;$('code').value='';
+ if(await hash(v,db.salt)===db.pin){db.fails=0;db.until=0;save();$('codeErr').textContent='';return opened()}
+ db.fails=(db.fails||0)+1;if(db.fails>=5)db.until=Date.now()+30000*2**Math.min(db.fails-5,5);save();$('codeErr').textContent='קוד שגוי'};
+$('addForm').onsubmit=e=>{e.preventDefault();const k=$('an').value.trim().toLowerCase(),s=$('as').value.trim();
+ if(!/^[a-z0-9]{2,20}$/.test(k))return $('addErr').textContent='השם: אותיות באנגלית וספרות בלבד';
+ if(!/^[a-z][a-z0-9+.-]*:\/\/$/i.test(s)||/^(javascript|data|vbscript|file|https?|blob):/i.test(s))return $('addErr').textContent='הכתובת צריכה להיראות כמו waze://';
+ $('addErr').textContent='';db.apps={...db.apps,[k]:[k,s]};save();$('an').value=$('as').value='';home()};
+$('live').onchange=()=>{db.live=$('live').checked;save()};
+$('copyUrl').onclick=()=>copy($('copyUrl'),location.origin+location.pathname+'?app=');
+$('rescan').onclick=enroll;
+$('wipe').onclick=()=>{if(confirm('למחוק את הפנים, הקוד והאפליקציות?')){localStorage.removeItem(KEY);location.href=location.pathname}};
+document.addEventListener('visibilitychange',()=>{if(document.hidden){if(stream){stop();say('הסריקה נעצרה');$('retry').hidden=false}
+ else if(ready()&&!$('home').hidden){/* never leave settings open behind the user */lock.pending=true}}
+ else if(lock.pending){lock.pending=false;lock()}});
+ready()?lock():(db=null,show('setup'));
+</script>
+</body>
+</html>
